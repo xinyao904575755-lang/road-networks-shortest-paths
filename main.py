@@ -1,91 +1,92 @@
-"""32 Road Networks: Fastest Python Shortest Paths.
-
-Multi-source Dijkstra over all of a map's hubs at once.
-
-Method (standard library only):
-  1. Read the whole input file as bytes and convert every number at once
-     with list(map(int, data.split())).
-  2. Adjacency is a list of lists of packed ints: one edge is a single int
-     (w << 13) | v (v < 8192, w <= 10**6). The lists are built in one pass
-     over the edge columns, grouped with the zip(it, it, it) grouper over a
-     single slice, so the build is a C-speed slice plus one tight loop.
-  3. Dijkstra from all hubs at once, heap entries packed as a single int
-     (dist << 13) | node, stale entries skipped by comparing against the
-     settled distance. A node is counted and its distance added to the sum
-     the moment it is settled.
-
-Reads /input/<id>.in, writes /output/<id>.out (stdin/stdout fallback for
-local development only). Deterministic: two runs write identical bytes.
-"""
-import sys
 import os
-from heapq import heappush, heappop
+import sys
+from heapq import heappop, heappush
 
+MASK = 8191
 INF = 1 << 62
 
 
-def solve_maps(nums):
+def solve(data):
+    nums = list(map(int, data.split()))
+    p = 0
+    t = nums[p]
+    p += 1
     out = []
-    i = 0
-    T = nums[0]
-    i = 1
-    for _ in range(T):
-        N, M, S = nums[i], nums[i + 1], nums[i + 2]
-        i += 3
-        hubs = nums[i:i + S]
-        i += S
-        adj = [[] for _ in range(N)]
-        e3 = 3 * M
-        it = iter(nums[i:i + e3])
-        i += e3
+    append_out = out.append
+    for _ in range(t):
+        n = nums[p]
+        m = nums[p + 1]
+        s = nums[p + 2]
+        p += 3
+        hubs = nums[p:p + s]
+        p += s
+        if m == 0:
+            # No roads: only the hubs are reachable, all at distance 0.
+            append_out(str(s) + " 0")
+            continue
+        adj = [[] for _ in range(n)]
+        # One pass over the edge columns: the zip(it, it, it) grouper
+        # walks a single C-made slice, so no second pass over the edges
+        # and no (v, w) tuple is ever stored -- each edge becomes one
+        # packed int (w << 13) | v in the adjacency list.
+        it = iter(nums[p:p + 3 * m])
+        p += 3 * m
         for u, v, w in zip(it, it, it):
             adj[u].append((w << 13) | v)
-        dist = [INF] * N
-        h = []
+        dist = [INF] * n
+        heap = []
         push = heappush
-        for s in hubs:
-            dist[s] = 0
-            push(h, s)
-        pop = heappop
+        for h in hubs:
+            dist[h] = 0
+            push(heap, h)
         cnt = 0
-        tot = 0
-        while h:
-            e = pop(h)
-            d = e >> 13
-            v = e & 8191
-            if d != dist[v]:
+        total = 0
+        pop = heappop
+        mask = MASK
+        adj_local = adj
+        while heap:
+            packed = pop(heap)
+            d = packed >> 13
+            u = packed & mask
+            if d != dist[u]:
                 continue
             cnt += 1
-            tot += d
-            for code in adj[v]:
-                nd = d + (code >> 13)
-                nv = code & 8191
-                if nd < dist[nv]:
-                    dist[nv] = nd
-                    push(h, (nd << 13) | nv)
-        out.append(f"{cnt} {tot}")
-    return "\n".join(out) + "\n"
+            total += d
+            if cnt == n:
+                break
+            for e in adj_local[u]:
+                v = e & mask
+                nd = d + (e >> 13)
+                if nd < dist[v]:
+                    dist[v] = nd
+                    push(heap, (nd << 13) | v)
+        append_out(str(cnt) + " " + str(total))
+    return ("\n".join(out) + "\n").encode()
 
 
 def main():
-    names = []
+    in_dir = "/input"
+    out_dir = "/output"
     try:
-        names = [n for n in os.listdir("/input") if n.endswith(".in")]
+        names = os.listdir(in_dir)
     except OSError:
-        pass
-    if names:
-        cid = names[0][:-3]
-        with open("/input/" + names[0], "rb") as f:
+        names = []
+    in_name = None
+    for name in names:
+        if name.endswith(".in"):
+            in_name = name
+            break
+    if in_name is not None:
+        with open(os.path.join(in_dir, in_name), "rb") as f:
             data = f.read()
-        nums = list(map(int, data.split()))
-        res = solve_maps(nums)
-        os.makedirs("/output", exist_ok=True)
-        with open("/output/" + cid + ".out", "w") as f:
-            f.write(res)
+        result = solve(data)
+        os.makedirs(out_dir, exist_ok=True)
+        out_name = in_name[:-3] + ".out"
+        with open(os.path.join(out_dir, out_name), "wb") as f:
+            f.write(result)
     else:
         data = sys.stdin.buffer.read()
-        nums = list(map(int, data.split()))
-        sys.stdout.write(solve_maps(nums))
+        sys.stdout.buffer.write(solve(data))
 
 
 if __name__ == "__main__":
