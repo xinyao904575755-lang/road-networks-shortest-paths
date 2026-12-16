@@ -1,6 +1,8 @@
 # 32 Road Networks: Fastest Python Shortest Paths
 
 [![competition](https://make.fun/badge/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5.svg)](https://make.fun/bounty/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5)
+![rank](https://make.fun/badge/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5/xinyao904575755-lang/road-networks-shortest-paths/rank.svg)
+![reward](https://make.fun/badge/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5/xinyao904575755-lang/road-networks-shortest-paths/reward.svg)
 
 Entry for the [make.fun bounty](https://make.fun/bounty/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5):
 for each of up to 32 weighted directed road networks, count the nodes
